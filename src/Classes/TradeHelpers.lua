@@ -404,6 +404,8 @@ function M.getTradeCategory(slotName, item)
 	elseif slotName:find("Abyssal") then return "jewel.abyss", "AbyssJewel"
 	elseif slotName:find("Jewel") then return "jewel", "Jewel"
 	elseif slotName:find("Flask") then return "flask", "Flask"
+	-- Wickerman limb slots; the trade site ids are viscera.head/body/arm/leg
+	elseif slotName == "Head" or slotName == "Body" or slotName == "Arm" or slotName == "Leg" then return "viscera." .. slotName:lower(), "Viscera" .. slotName
 	else return nil, nil
 	end
 end

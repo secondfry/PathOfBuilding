@@ -58,6 +58,47 @@ describe("TradeQueryGenerator", function()
 		end)
 	end)
 
+	describe("Viscera", function()
+		it("maps limb slots to trade categories", function()
+			local tradeHelpers = require("Classes.TradeHelpers")
+			local queryStr, category = tradeHelpers.getTradeCategory("Arm")
+			assert.are.equals("viscera.arm", queryStr)
+			assert.are.equals("VisceraArm", category)
+		end)
+
+		it("generates implicit mod ranges across tiers", function()
+			local queryGen = new("TradeQueryGenerator"):TradeQueryGenerator({ itemsTab = {} })
+			local ignite
+			for _, mod in pairs(queryGen.modData.Implicit) do
+				if mod.tradeMod.id == "implicit.stat_1335054179" and mod.VisceraArm then
+					ignite = mod.VisceraArm
+				end
+			end
+			-- Lesser Scorched Arm (10-15)% and Scorched Arm (20-30)% chance to Ignite
+			assert.are.same({ min = 10, max = 30 }, ignite)
+		end)
+
+		it("matches Viscera mods only once per session", function()
+			local queryGen = new("TradeQueryGenerator"):TradeQueryGenerator({ itemsTab = {} })
+			local processed = 0
+			queryGen.ProcessMod = function() processed = processed + 1 end
+			queryGen:InitVisceraMods()
+			assert.are.equals(0, processed)
+		end)
+
+		it("hides socket and link fields for limb slots", function()
+			local queryGen = new("TradeQueryGenerator"):TradeQueryGenerator({ itemsTab = { items = { } } })
+			queryGen.lastSockets = 6
+			queryGen:RequestQuery({ slotName = "Body" }, {
+				slotTbl = { slotName = "Body", alreadyCorrupted = false },
+			}, { }, function() end)
+
+			assert.is_nil(main.popups[1].controls.sockets)
+			assert.is_nil(main.popups[1].controls.links)
+			main:ClosePopup()
+		end)
+	end)
+
 	describe("WeightedRatioOutputs", function()
 		local maxStatIncrease
 

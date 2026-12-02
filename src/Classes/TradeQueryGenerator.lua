@@ -151,6 +151,7 @@ local TradeQueryGeneratorClass = newClass("TradeQueryGenerator")
 ---@param queryTab TradeQuery
 function TradeQueryGeneratorClass:TradeQueryGenerator(queryTab)
 	self:InitMods()
+	self:InitVisceraMods()
 	self.queryTab = queryTab
 	---@type ItemsTab
 	self.itemsTab = queryTab.itemsTab
@@ -558,6 +559,39 @@ function TradeQueryGeneratorClass:InitMods()
 relevant for generating search weights.
 See TradeSiteStats.lua for a list of all trade site stats.]]
 	utils.saveTableToFile(queryModFilePath, self.modData, qmDescription)
+end
+
+local visceraModsFor
+-- Viscera mods are skipped by the mod exporter and only exist as item text in Data/Viscera.lua,
+-- so they are matched to trade stats on load instead of being stored in QueryMods.lua
+function TradeQueryGeneratorClass:InitVisceraMods()
+	-- modData is the require-cached QueryMods table, so it only needs filling once per session
+	if visceraModsFor == self.modData then return end
+	visceraModsFor = self.modData
+	for _, raw in ipairs(data.viscera) do
+		local lines = { }
+		for line in raw:gmatch("[^\n]+") do
+			t_insert(lines, line)
+		end
+		local base = data.itemBases[lines[2]]
+		local mask = { }
+		for tag in pairs(base and base.tags or { }) do
+			local limb = tag:match("^viscera_(%a+)$")
+			if limb then
+				mask["Viscera" .. limb:gsub("^%l", string.upper)] = true
+			end
+		end
+		-- lines[3] is "Implicits: N"
+		local mod = { type = "Implicit", group = "Viscera", statOrder = { } }
+		for i = 4, #lines do
+			t_insert(mod, lines[i])
+			-- keyed by the line's template so every tier of a mod shares one entry and range
+			t_insert(mod.statOrder, (tradeHelpers.modLineTemplate(lines[i])))
+		end
+		if next(mask) then
+			self:ProcessMod("", mod, nil, nil, mask)
+		end
+	end
 end
 
 function TradeQueryGeneratorClass:GenerateModWeights(modsToTest)
@@ -1321,7 +1355,9 @@ Remove: %s will be removed from the search results.]], term, term, term)
 	updateLastAnchor(controls.maxLevel)
 
 	-- basic filtering by slot for sockets and links, Megalomaniac does not have slot and Sockets use "Jewel nodeId"
-	if slot and not isJewelSlot and not isAbyssalJewelSlot and not slot.slotName:find("Flask") then
+	-- Viscera have no sockets; hiding the fields also keeps a remembered socket count out of their queries
+	local isVisceraSlot = slot and (tradeHelpers.getTradeCategory(slot.slotName) or ""):find("^viscera") ~= nil
+	if slot and not isJewelSlot and not isAbyssalJewelSlot and not isVisceraSlot and not slot.slotName:find("Flask") then
 		controls.sockets = new("EditControl"):EditControl({"TOPLEFT",lastItemAnchor,"BOTTOMLEFT"}, {0, 5, 70, 18}, nil, nil, "%D")
 		controls.sockets.buf = self.lastSockets and tostring(self.lastSockets) or ""
 		controls.socketsLabel = new("LabelControl"):LabelControl({"RIGHT",controls.sockets,"LEFT"}, {-5, 0, 0, 16}, "^7# of Empty Sockets:")
