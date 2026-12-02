@@ -594,6 +594,90 @@ function TradeQueryGeneratorClass:InitVisceraMods()
 	end
 end
 
+-- Synthesis implicit tiers that can roll on sceptres, per https://poedb.tw/us/Synthesis_league#SynthesisImplicit
+-- (keys in Data/ModSynthesis.lua without the "SynthesisImplicit" prefix; that file has no spawn weights)
+local sceptreSynthesisMods = {
+	"AbyssJewelEffect1", "AddedColdDamagePerDexterity1_", "AddedFireDamagePerStrength1", "AddedLightningDamagePerIntelligence1",
+	"AllAttributes1", "AllAttributes2", "AllAttributes3", "AttackDamageCorruptedItem1", "AttackDamagePerMana1",
+	"BaseManaRegenerationOneHand1", "BaseManaRegenerationOneHand2_", "BurnDamageOneHand1", "BurnDamageOneHand2_",
+	"BurnDamageOneHand3", "ChanceToFreeze1", "ChanceToFreeze2", "ChanceToFreeze3", "ChanceToIgnite1", "ChanceToIgnite2",
+	"ChanceToIgnite3", "ChanceToShock1", "ChanceToShock2", "ChanceToShock3", "ChaosGemLevel1", "ChaosGemQuality1",
+	"ChaosGemQuality2_", "ChaosResist1_", "ChaosResist2", "ChaosResist3", "ColdAddedAsChaos1", "ColdDamageOverTimeMultiplier1",
+	"ColdDamageOverTimeMultiplier2", "ColdDamageOverTimeMultiplier3_", "ColdGemLevel1", "ColdGemQuality1", "ColdGemQuality2",
+	"ColdResist1", "ColdResist2_", "ColdResist3", "ColdResist4", "ColdResist5", "CriticalMultiplier1", "CriticalMultiplier2",
+	"CriticalMultiplier3", "CriticalMultiplier4", "CriticalMultiplier5", "CurseEffectConductivityOneHand1",
+	"CurseEffectFlammabilityOneHand1", "CurseEffectFrostbiteOneHand1", "DamageAffectedByAuras1", "DamageAffectedByAuras2",
+	"DamageAffectedByAuras3_", "DamagePerEnduranceCharge1", "DamagePerEnduranceChargeMinor1", "DamagePerFrenzyCharge1_",
+	"DamagePerFrenzyChargeMinor1_", "DamagePerPowerCharge1_", "DamagePerPowerChargeMinor1___", "DamageVSAbyssMonsters1",
+	"DamageVSAbyssMonsters2", "DamageWithTriggeredSpellsWeapon1_", "DamageWithTriggeredSpellsWeapon2", "Dexterity1", "Dexterity2",
+	"Dexterity3", "Dexterity4", "Dexterity5", "DexterityGemLevel1", "DexterityGemQuality1", "DexterityGemQuality2",
+	"DoubleDamageChanceOneHand1", "DoubleDamageChanceOneHand2", "ElementalDamageHigh1__", "ElementalDamageHigh2",
+	"ElementalDamageHigh3__", "ElementalPenetration1", "EnduranceChargeDuration1", "EnduranceChargeDuration2__",
+	"EnduranceChargeOnKill1", "EnemyStunThreshold1", "EnemyStunThreshold2", "EnemyStunThreshold3", "ExplosionChance1_",
+	"FasterBleedWeapon1", "FasterIgniteWeapon1_", "FasterPoisonWeapon1_", "FireAddedAsChaos1", "FireGemLevel1", "FireGemQuality1",
+	"FireGemQuality2", "FireResist1", "FireResist2", "FireResist3", "FireResist4", "FireResist5", "FreezeDuration1",
+	"FrenzyChargeDuration1_", "FrenzyChargeDuration2_", "FrenzyChargeOnKill1", "GemLevel1_", "GemQuality1", "GemQuality2_",
+	"GlobalArmour1", "GlobalArmour2", "GlobalArmour3", "GlobalEnergyShield1", "GlobalEnergyShield2", "GlobalEnergyShield3__",
+	"GlobalEvasion1", "GlobalEvasion2", "GlobalEvasion3", "IgniteDuration1", "Intelligence1", "Intelligence2_", "Intelligence3_",
+	"Intelligence4", "Intelligence5", "IntelligenceGemLevel1", "IntelligenceGemQuality1", "IntelligenceGemQuality2",
+	"IntimidateOnHitWeapon1", "IntimidateOnHitWeapon2_", "IntimidateOnHitWeapon3_", "LifeLeech1", "LifeLeech2_", "LifeLeech3",
+	"LifeLeechJewel1", "LifeLeechOneHanded1", "LifeOnHitOneHanded1", "LifeOnKill1_", "LifeOnKill2", "LifeOnKill3", "LightRadius1",
+	"LightRadius2", "LightRadius3", "LightningAddedAsChaos1", "LightningGemLevel1", "LightningGemQuality1", "LightningGemQuality2",
+	"LightningResist1", "LightningResist2", "LightningResist3", "LightningResist4", "LightningResist5", "LocalAddedPhysicalDamage1",
+	"LocalAddedPhysicalDamage2", "LocalAddedPhysicalDamage3", "LocalAddedPhysicalDamage4", "LocalAddedPhysicalDamage5",
+	"LocalAttackSpeed1_", "LocalAttackSpeed2", "LocalAttackSpeed3", "LocalChaosDamage1", "LocalChaosDamage2_", "LocalChaosDamage3",
+	"LocalColdDamage1", "LocalColdDamage2", "LocalColdDamage3", "LocalColdDamage4", "LocalColdDamage5", "LocalCrit1", "LocalCrit2",
+	"LocalCrit3", "LocalCrit4_", "LocalCrit5", "LocalElementalPen1_", "LocalElementalPen2", "LocalElementalPen3",
+	"LocalFireDamage1", "LocalFireDamage2", "LocalFireDamage3", "LocalFireDamage4", "LocalFireDamage5",
+	"LocalIncreaseSocketedGemLevel1_", "LocalLifeLeech1", "LocalLifeLeech2", "LocalLifeLeech3__", "LocalLifeOnHit1_",
+	"LocalLifeOnHit2_", "LocalLifeOnHit3", "LocalLightningDamage1", "LocalLightningDamage2", "LocalLightningDamage3_",
+	"LocalLightningDamage4", "LocalLightningDamage5", "LocalManaLeech1", "LocalManaLeech2", "LocalManaLeech3",
+	"LocalPhysicalDamage1", "LocalPhysicalDamage2", "LocalPhysicalDamage3", "LocalPhysicalDamage4", "LocalPhysicalDamage5",
+	"LocalWeaponRange1_", "LocalWeaponRange2", "Mana1", "Mana2", "Mana3_", "Mana4", "Mana5", "ManaLeech1", "ManaLeech2",
+	"ManaLeech3", "ManaLeechJewel1", "ManaLeechOneHanded1", "ManaOnKill1_", "ManaOnKill2___", "ManaOnKill3", "ManaRegeneration1",
+	"ManaRegeneration2", "ManaRegeneration3_", "ManaRegeneration4_", "ManaRegeneration5", "MeleeGemLevel1", "MeleeGemQuality1",
+	"MeleeGemQuality2", "MinionDamage3", "MinionDamage4", "MinionDamage5", "PercentLifeOnKill1_", "PercentManaOnKill1",
+	"PhysicalAddedAsChaos1", "PowerChargeDuration1", "PowerChargeDuration2", "PowerChargeOnKill1", "ShockDuration1",
+	"SpellAddedColdDamage1_", "SpellAddedColdDamage2_", "SpellAddedColdDamage3", "SpellAddedColdDamage4", "SpellAddedColdDamage5",
+	"SpellAddedFireDamage1", "SpellAddedFireDamage2", "SpellAddedFireDamage3", "SpellAddedFireDamage4", "SpellAddedFireDamage5",
+	"SpellAddedLightningDamage1", "SpellAddedLightningDamage2", "SpellAddedLightningDamage3", "SpellAddedLightningDamage4",
+	"SpellAddedLightningDamage5", "SpellCriticalStrikeChance1", "SpellCriticalStrikeChance2", "SpellCriticalStrikeChance3_",
+	"SpellCriticalStrikeChance4", "SpellCriticalStrikeChance5_", "SpellDamageCorruptedItem1", "SpellDamagePerDexterity1",
+	"SpellDamagePerIntelligence1", "SpellDamagePerMana1", "SpellDamagePerStrength1_", "SpellsDoubleDamageChance1__", "Strength1",
+	"Strength2__", "Strength3", "Strength4", "Strength5", "StrengthGemLevel1", "StrengthGemQuality1", "StrengthGemQuality2__",
+	"StunDuration1_", "StunDuration3_", "SupportGemLevel1", "SupportGemQuality1_", "SupportGemQuality2", "VaalSkillDamageWeapon1",
+	"VaalSkillDamageWeapon2", "WeaponAccuracy1", "WeaponAccuracy2", "WeaponAccuracy3", "WeaponAllDamage1", "WeaponAllDamage2",
+	"WeaponAllDamage3_", "WeaponAttackDamage1", "WeaponAttackDamage2", "WeaponAttackDamage3", "WeaponBleedDamage1_",
+	"WeaponBleedDamage2_", "WeaponBleedDamage3", "WeaponCastSpeed1_", "WeaponCastSpeed2", "WeaponCastSpeed3", "WeaponChaosDamage1",
+	"WeaponChaosDamage2", "WeaponChaosDamage3", "WeaponChaosDamage4", "WeaponColdDamage2", "WeaponColdDamage3_",
+	"WeaponColdDamage4", "WeaponColdDamage5", "WeaponFireDamage2", "WeaponFireDamage3", "WeaponFireDamage4", "WeaponFireDamage5",
+	"WeaponLightningDamage2", "WeaponLightningDamage3_", "WeaponLightningDamage4_", "WeaponLightningDamage5_",
+	"WeaponMinionDamage1_", "WeaponMinionDamage2", "WeaponMinionDamage3", "WeaponPhysicalDamage1", "WeaponPhysicalDamage2",
+	"WeaponPhysicalDamage3", "WeaponPoisonDamage1", "WeaponPoisonDamage2", "WeaponPoisonDamage3", "WeaponSpellDamage1",
+	"WeaponSpellDamage2", "WeaponSpellDamage3", "WeaponSpellDamage4", "WeaponSpellDamage5",
+}
+
+-- Synthesis implicits are not in QueryMods.lua, so they are added on first use. Only Nebulis searches them.
+function TradeQueryGeneratorClass:InitSynthesisMods()
+	if self.modData.Synthesis then return end
+	self.modData.Synthesis = { }
+	local byId = { }
+	for _, entry in ipairs(getStatEntries("Implicit") or { }) do
+		byId[entry.id] = entry
+	end
+	for _, name in ipairs(sceptreSynthesisMods) do
+		local mod = copyTable(data.itemMods.Synthesis["SynthesisImplicit" .. name])
+		-- seed the trade stat by id: text matching ignores numbers, so "per 15 Strength" would match "per 100 Strength"
+		local tradeMod = byId["implicit.stat_" .. tostring(next(mod.tradeHashes))]
+		if tradeMod then
+			local key = tostring(mod.statOrder[1]) .. "_" .. mod.group
+			self.modData.Synthesis[key] = self.modData.Synthesis[key] or { tradeMod = tradeMod, specialCaseData = { } }
+			mod.type = "Synthesis"
+			self:ProcessMod(name, mod, nil, nil, { Sceptre = true })
+		end
+	end
+end
+
 function TradeQueryGeneratorClass:GenerateModWeights(modsToTest)
 	local start = GetTime()
 	for _, entry in pairs(modsToTest) do
@@ -772,6 +856,19 @@ function TradeQueryGeneratorClass:StartQuery(slot, options)
 				pearl = true,
 			}
 		end
+		if options.special.itemName == "Nebulis" then
+			itemCategory = "Sceptre"
+			itemCategoryQueryStr = "weapon.sceptre"
+			-- Nebulis drops synthesised, so its implicits are synthesis mods instead of the base's
+			testItemType = "Void Sceptre"
+			special = {
+				queryFilters = {},
+				queryExtra = {
+					name = "Nebulis",
+				},
+				nebulis = true,
+			}
+		end
 	else
 		itemCategoryQueryStr, itemCategory = tradeHelpers.getTradeCategory(slot.slotName, existingItem)
 
@@ -872,6 +969,20 @@ function TradeQueryGeneratorClass:ExecuteQuery()
 			end
 		end
 		self:GenerateModWeights(mods)
+		return
+	end
+	if self.calcContext.special.nebulis then
+		-- unique-only mods, so they are not in queryMods. "Implicit Modifier magnitudes" is left out:
+		-- the trade site lists the synthesised implicits already scaled by it, so weighting it would count it twice
+		local function nebulisMod(statHash, min, max, text)
+			return { Sceptre = { min = min, max = max }, specialCaseData = {}, sign = "", tradeMod = { id = "explicit.stat_" .. statHash, text = text } }
+		end
+		self:GenerateModWeights({
+			nebulisMod("2891184298", 15, 20, "#% increased Cast Speed"),
+			nebulisMod("1138456002", 6, 8, "#% increased Elemental Damage per 1% Fire, Cold, or Lightning Resistance above 75%"),
+		})
+		self:InitSynthesisMods()
+		self:GenerateModWeights(self.modData.Synthesis)
 		return
 	end
 	self:GenerateModWeights(self.modData["Explicit"])
@@ -1464,6 +1575,9 @@ Remove: %s will be removed from the search results.]], term, term, term)
 		if controls.ringSlot then
 			slot = controls.ringSlot:GetSelValue()
 			context.slotTbl.selectedSlotName = slot.slotName
+		end
+		if context.slotTbl.slotName == "Nebulis" then
+			slot = self.itemsTab.slots[context.slotTbl.selectedSlotName]
 		end
 
 		self:StartQuery(slot, options)

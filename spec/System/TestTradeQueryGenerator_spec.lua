@@ -46,6 +46,35 @@ describe("TradeQueryGenerator", function()
 		end)
 	end)
 
+	describe("Nebulis", function()
+		it("weights its unique explicits and the synthesised implicits", function()
+			local queryGen = new("TradeQueryGenerator"):TradeQueryGenerator({ itemsTab = {} })
+			queryGen.calcContext = { special = { nebulis = true }, options = { } }
+			local ids = { }
+			queryGen.GenerateModWeights = function(_, mods)
+				for _, mod in pairs(mods) do
+					assert.is_not_nil(mod.Sceptre)
+					ids[mod.tradeMod.id] = mod.Sceptre
+				end
+			end
+
+			queryGen:ExecuteQuery()
+			assert.is_not_nil(ids["explicit.stat_1138456002"])
+			assert.is_not_nil(ids["explicit.stat_2891184298"])
+			-- weighting magnitudes would double count the already scaled implicits on trade
+			assert.is_nil(ids["explicit.stat_2304729532"])
+			-- one-handed weapon tiers only: not the (12-13) non-weapon or (45-51) two-handed ones
+			assert.are.same({ min = 16, max = 35 }, ids["implicit.stat_2974417149"])
+			-- matched by id: "Spell Damage per 16 Strength/Intelligence", not the "per 10" stats
+			assert.is_not_nil(ids["implicit.stat_4249521944"])
+			assert.is_not_nil(ids["implicit.stat_3961014595"])
+			assert.is_nil(ids["implicit.stat_1073314277"])
+			-- "Damage per 15 Strength" cannot roll on sceptres, and must never land on "per 100 Strength"
+			assert.is_nil(ids["implicit.stat_3948776386"])
+			assert.is_nil(ids["implicit.stat_4274080377"])
+		end)
+	end)
+
 	describe("Eldritch mods", function()
 		it("shows the Eldritch options for amulets", function()
 			local queryGen = new("TradeQueryGenerator"):TradeQueryGenerator({ itemsTab = { items = { } } })
